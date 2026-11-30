@@ -1531,6 +1531,21 @@ class NexusCamera {
 }
 
 // Initialize app when DOM is ready
+// iOS Chrome/Safari report a layout viewport taller than the actually visible
+// viewport while their address bar is open. Track visualViewport so the footer
+// always remains above browser chrome.
+const syncAppViewportHeight = () => {
+    const viewport = window.visualViewport;
+    const height = viewport ? viewport.height : window.innerHeight;
+    document.documentElement.style.setProperty('--app-height', `${Math.round(height)}px`);
+};
+
+syncAppViewportHeight();
+window.addEventListener('resize', syncAppViewportHeight, { passive: true });
+window.addEventListener('orientationchange', syncAppViewportHeight, { passive: true });
+window.visualViewport?.addEventListener('resize', syncAppViewportHeight, { passive: true });
+window.visualViewport?.addEventListener('scroll', syncAppViewportHeight, { passive: true });
+
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
         new NexusCamera();
