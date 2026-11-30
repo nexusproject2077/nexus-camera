@@ -120,11 +120,11 @@ class NexusCamera {
 
         const constraints = {
             video: {
-                facingMode: this.facingMode,
-            width: { ideal: 720 },
-            height: { ideal: 1280 },
-            aspectRatio: { ideal: 9 / 16 },
-            resizeMode: 'none'
+                // Prefer the native wide camera feed. Forcing a portrait stream on
+                // iOS can select a pre-cropped feed that looks like a close-up.
+                facingMode: { ideal: this.facingMode },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
             },
             audio: this.currentMode === 'video'
         };
@@ -159,6 +159,7 @@ class NexusCamera {
         } else {
             this.video.classList.remove('mirrored');
         }
+        await this.resetToNaturalFieldOfView();
     }
 
     sizeCaptureCanvases() {
@@ -170,6 +171,19 @@ class NexusCamera {
         this.canvas.width = Math.floor(this.canvas.height * targetRatio);
         this.effectCanvas.width = this.canvas.width;
         this.effectCanvas.height = this.canvas.height;
+    }
+
+    async resetToNaturalFieldOfView() {
+        const track = this.stream?.getVideoTracks?.()[0];
+        const capabilities = track?.getCapabilities?.() || {};
+        this.zoom = 1;
+        this.digitalZoom = 1;
+        document.querySelectorAll('.zoom-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.zoom === '1'));
+        // Safari/Chrome may expose 0.5× or another lower physical limit. Asking
+        // for it here gives the 1× UI state the widest non-cropped image.
+        if (capabilities.zoom) {
+            try { await track.applyConstraints({ advanced: [{ zoom: capabilities.zoom.min }] }); } catch (_) { /* best effort */ }
+        }
     }
 
     async initFaceLandmarker() {
@@ -1211,6 +1225,7 @@ class NexusCamera {
 
                 // Keep output/capture in the same 9:16 frame after a camera change.
                 this.sizeCaptureCanvases();
+                await this.resetToNaturalFieldOfView();
 
                 // Determine if this is front or back camera
                 const label = selectedCamera.label.toLowerCase();
