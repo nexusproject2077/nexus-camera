@@ -1706,7 +1706,8 @@ body { background: #000; height: var(--app-height, 100dvh); }
     .bottom-controls {
         position: absolute; inset: auto 0 0; z-index: 60;
         padding: .5rem 1rem max(.75rem, env(safe-area-inset-bottom));
-        background: linear-gradient(to top, rgba(0,0,0,.98) 62%, rgba(0,0,0,0));
+        /* Let the 9:16 camera frame continue behind the capture controls. */
+        background: transparent;
     }
     .control-row { gap: .45rem; }
     .center-controls { gap: .45rem; }
