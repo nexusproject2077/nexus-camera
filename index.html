@@ -143,6 +143,10 @@
                                 <div class="filter-preview"></div>
                                 <span>Aucun</span>
                             </button>
+                            <button class="filter-btn" data-filter="teeth-whitening">
+                                <div class="filter-preview teeth-preview"></div>
+                                <span>Dents blanches</span>
+                            </button>
                             <button class="filter-btn" data-filter="vintage">
                                 <div class="filter-preview filter-vintage"></div>
                                 <span>Vintage</span>
@@ -387,6 +391,13 @@
                     <!-- Media items will be inserted here -->
                 </div>
             </div>
+        </div>
+
+        <!-- Full-screen media viewer -->
+        <div id="mediaViewer" class="media-viewer hidden" role="dialog" aria-modal="true" aria-label="Visionneuse média">
+            <button class="viewer-close" id="closeViewerBtn" aria-label="Fermer">×</button>
+            <div id="viewerMedia" class="viewer-media"></div>
+            <a id="downloadMediaBtn" class="viewer-download" download>Télécharger</a>
         </div>
 
         <!-- Settings Modal -->

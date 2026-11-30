@@ -129,9 +129,9 @@ body {
 
 #video, #canvas, #effectCanvas {
     position: absolute;
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 /* Flip video for front camera (mirror effect) */
@@ -143,6 +143,22 @@ body {
     pointer-events: none;
     z-index: 10;
 }
+
+.teeth-preview { background: linear-gradient(135deg, #d5bc8a, #fff 58%, #a79066); }
+
+.media-viewer {
+    position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+    background: rgba(0, 0, 0, .94); backdrop-filter: blur(24px);
+    animation: viewerIn .22s ease-out;
+}
+.media-viewer.hidden { display: none; }
+.viewer-media { width: 100%; height: 100%; display: grid; place-items: center; }
+.viewer-media img, .viewer-media video { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 14px; box-shadow: 0 24px 80px rgba(0,0,0,.55); }
+.viewer-close, .viewer-download { position: absolute; top: max(1rem, env(safe-area-inset-top)); color: #fff; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(12px); border-radius: 999px; min-height: 44px; padding: 0 1rem; font: inherit; cursor: pointer; }
+.viewer-close { right: 1rem; font-size: 2rem; line-height: 1; width: 44px; padding: 0; }
+.viewer-download { left: 1rem; display: inline-flex; align-items: center; text-decoration: none; }
+@keyframes viewerIn { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
 
 /* Optimize video rendering on mobile */
 @media (max-width: 768px) {
