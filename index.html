@@ -126,10 +126,6 @@
                                 <div class="filter-preview"></div>
                                 <span>Aucun</span>
                             </button>
-                            <button class="filter-btn" data-filter="teeth-whitening">
-                                <div class="filter-preview teeth-preview"></div>
-                                <span>Dents blanches</span>
-                            </button>
                             <button class="filter-btn" data-filter="vintage">
                                 <div class="filter-preview filter-vintage"></div>
                                 <span>Vintage</span>
@@ -159,6 +155,17 @@
                                 <span>Thermal</span>
                             </button>
                         </div>
+                    </div>
+
+                    <div class="section selfie-section">
+                        <div class="section-title-row">
+                            <h4>Réglages selfies</h4>
+                            <button class="text-btn" id="resetTeethWhitening" type="button">Réinitialiser</button>
+                        </div>
+                        <label class="selfie-control" for="teethWhiteningSlider">
+                            <span>Dents <output id="teethWhiteningValue">0</output></span>
+                            <input type="range" id="teethWhiteningSlider" min="0" max="100" value="0" step="1" aria-label="Intensité du blanchiment des dents">
+                        </label>
                     </div>
 
                     <!-- Creative Modes -->

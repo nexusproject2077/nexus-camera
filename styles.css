@@ -149,6 +149,16 @@ body {
 
 .teeth-preview { background: linear-gradient(135deg, #d5bc8a, #fff 58%, #a79066); }
 
+.selfie-section { background: #17171a; border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 1rem; }
+.section-title-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .85rem; }
+.section-title-row h4 { margin: 0; }
+.text-btn { appearance: none; border: 0; background: transparent; color: #fff; font: inherit; font-size: .75rem; cursor: pointer; padding: .35rem; }
+.text-btn:hover { color: var(--text-dim); }
+.selfie-control { display: grid; gap: .65rem; color: #fff; font-size: .85rem; }
+.selfie-control > span { display: flex; justify-content: space-between; align-items: center; }
+.selfie-control output { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.selfie-control input { accent-color: #fff; width: 100%; }
+
 .media-viewer {
     position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
     padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));

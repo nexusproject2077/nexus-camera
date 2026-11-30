@@ -54,6 +54,7 @@ class NexusCamera {
         this.exposure = 0;
         this.zoom = 1;
         this.digitalZoom = 1;
+        this.teethWhitening = 0;
         this.faceLandmarker = null;
         this.lastFaceResult = null;
         this.lastLandmarkAt = 0;
@@ -122,7 +123,8 @@ class NexusCamera {
                 facingMode: this.facingMode,
             width: { ideal: 720 },
             height: { ideal: 1280 },
-            aspectRatio: { ideal: 9 / 16 }
+            aspectRatio: { ideal: 9 / 16 },
+            resizeMode: 'none'
             },
             audio: this.currentMode === 'video'
         };
@@ -147,6 +149,9 @@ class NexusCamera {
         this.canvas.width = Math.floor(this.canvas.height * targetRatio);
         this.effectCanvas.width = this.canvas.width;
         this.effectCanvas.height = this.canvas.height;
+        // Never carry a digital crop from one camera/session into the 1× preview.
+        this.zoom = 1;
+        this.digitalZoom = 1;
 
         // Apply mirror effect for front camera
         if (this.facingMode === 'user') {
@@ -247,6 +252,15 @@ class NexusCamera {
         });
         document.getElementById('vignetteSlider').addEventListener('input', (e) => {
             this.controls.vignette = parseInt(e.target.value);
+        });
+        document.getElementById('teethWhiteningSlider').addEventListener('input', (e) => {
+            this.teethWhitening = parseInt(e.target.value, 10);
+            document.getElementById('teethWhiteningValue').textContent = this.teethWhitening;
+        });
+        document.getElementById('resetTeethWhitening').addEventListener('click', () => {
+            this.teethWhitening = 0;
+            document.getElementById('teethWhiteningSlider').value = '0';
+            document.getElementById('teethWhiteningValue').textContent = '0';
         });
 
         // Header buttons
@@ -551,6 +565,7 @@ class NexusCamera {
                     // Apply filters and effects
                     this.applyManualControls();
                     this.applyFilter();
+                    if (this.teethWhitening > 0) this.applyTeethWhitening();
                     this.applyCreativeMode();
 
                     const cost = performance.now() - startedAt;
@@ -675,10 +690,6 @@ class NexusCamera {
     }
 
     applyFilter() {
-        if (this.currentFilter === 'teeth-whitening') {
-            this.applyTeethWhitening();
-            return;
-        }
         const imageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
         const data = imageData.data;
 
@@ -769,6 +780,8 @@ class NexusCamera {
     }
 
     applyTeethWhitening() {
+        const strength = this.teethWhitening / 100;
+        if (!strength) return;
         const landmarks = this.lastFaceResult?.faceLandmarks?.[0];
         if (!landmarks) return;
         // MediaPipe outer-mouth contour, contracted toward its centre to avoid lips.
@@ -782,6 +795,7 @@ class NexusCamera {
         });
         const projectedMouth = mouth.map(toCanvas);
         const centre = projectedMouth.reduce((sum, p) => ({ x: sum.x + p.x / mouth.length, y: sum.y + p.y / mouth.length }), { x: 0, y: 0 });
+        const maskCentreX = this.facingMode === 'user' ? w - centre.x : centre.x;
         const mask = document.createElement('canvas'); mask.width = w; mask.height = h;
         const m = mask.getContext('2d', { willReadFrequently: true });
         m.save(); m.filter = `blur(${Math.max(2, Math.round(w / 280))}px)`;
@@ -789,7 +803,7 @@ class NexusCamera {
         projectedMouth.forEach((p, index) => {
             // Front camera pixels were mirrored before drawing to the canvas.
             const mirroredX = this.facingMode === 'user' ? w - p.x : p.x;
-            const x = mirroredX * .78 + centre.x * .22;
+            const x = mirroredX * .78 + maskCentreX * .22;
             const y = p.y * .78 + centre.y * .22;
             index ? m.lineTo(x, y) : m.moveTo(x, y);
         });
@@ -804,10 +818,10 @@ class NexusCamera {
             const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
             // Dark oral cavity and saturated tongue/lips receive virtually no treatment.
             const toothConfidence = Math.max(0, Math.min(1, (luma - 58) / 105)) * Math.max(0, 1 - chroma * 1.35);
-            const amount = edge * toothConfidence * .52;
+            const amount = edge * toothConfidence * .52 * strength;
             if (!amount) continue;
             const neutral = (r + g + b) / 3;
-            const lift = Math.min(255, neutral + 32 * toothConfidence);
+            const lift = Math.min(255, neutral + 32 * toothConfidence * strength);
             pixels.data[i] = r + (lift - r) * amount;
             pixels.data[i + 1] = g + (lift - g) * amount;
             pixels.data[i + 2] = b + (lift - b) * amount;
@@ -1412,7 +1426,9 @@ class NexusCamera {
     setZoom(value, announce = false) {
         const track = this.stream?.getVideoTracks?.()[0];
         const capabilities = track?.getCapabilities?.() || {};
-        const min = capabilities.zoom?.min ?? .5, max = capabilities.zoom?.max ?? 10;
+        // A synthetic 0.5× cannot reveal more of the sensor. Keep 1× natural
+        // unless the physical camera explicitly exposes a wider zoom range.
+        const min = capabilities.zoom?.min ?? 1, max = capabilities.zoom?.max ?? 10;
         this.zoom = Math.max(min, Math.min(max, value));
         document.querySelectorAll('.zoom-btn').forEach(btn => btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.zoom) - this.zoom) < .05));
         if (!track) return;
