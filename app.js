@@ -175,6 +175,8 @@ class NexusCamera {
             tab.addEventListener('click', (e) => {
                 document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
                 e.target.classList.add('active');
+                // Keep the selected mode reachable on narrow iPhone screens.
+                e.target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
                 this.currentMode = e.target.dataset.mode;
 
                 // Show/hide Pro controls based on mode

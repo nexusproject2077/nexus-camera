@@ -1182,34 +1182,46 @@ input:checked + .slider:before {
     }
 
     .control-row {
-        flex-direction: column;
-        gap: 1.25rem;
-        align-items: stretch;
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0.875rem;
+        align-items: center;
     }
 
     .left-controls,
     .right-controls {
         justify-content: space-evenly;
-        gap: 1rem;
-        width: 100%;
+        gap: 0.5rem;
+        width: auto;
     }
 
     .left-controls {
-        order: 2;
+        order: initial;
+        grid-column: 1 / span 3;
+        grid-row: 3;
     }
 
     .right-controls {
-        order: 3;
+        order: initial;
+        grid-column: 4 / span 3;
+        grid-row: 3;
     }
 
     .center-controls {
-        order: 1; /* Put capture button at top on mobile */
-        gap: 1.25rem;
+        order: initial;
+        grid-column: 1 / -1;
+        grid-row: 1 / span 2;
+        gap: 0.875rem;
+        min-width: 0;
     }
 
     .mode-selector {
         flex-wrap: nowrap;
         overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
         justify-content: flex-start;
         scrollbar-width: none;
         -ms-overflow-style: none;
@@ -1227,6 +1239,7 @@ input:checked + .slider:before {
         font-size: 0.8125rem;
         white-space: nowrap;
         flex-shrink: 0;
+        scroll-snap-align: center;
     }
 
     .capture-btn {
