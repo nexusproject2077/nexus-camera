@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#00f3ff">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Nexus Camera">
     <meta name="description" content="Application de caméra web avancée avec filtres en temps réel et effets créatifs">
@@ -29,7 +30,7 @@
                 </svg>
                 <span>NEXUS CAM</span>
             </div>
-            <div class="header-controls">
+            <div class="header-controls" aria-label="Commandes caméra">
                 <button class="icon-btn" id="settingsBtn" title="Paramètres">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="3"/>
@@ -43,6 +44,12 @@
                         <polyline points="21 15 16 10 5 21"/>
                     </svg>
                 </button>
+                <button class="icon-btn" id="flashBtn" title="Flash">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </button>
+                <button class="icon-btn" id="switchCameraBtn" title="Changer de caméra">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+                </button>
             </div>
         </header>
 
@@ -55,30 +62,6 @@
 
                 <!-- Overlays -->
                 <div class="camera-overlays">
-                    <!-- Top controls for mobile -->
-                    <div class="mobile-top-controls">
-                        <button class="mobile-control-btn" id="mobileFlashBtn" title="Flash">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                            </svg>
-                        </button>
-                        <button class="mobile-control-btn" id="mobileTimerBtn" title="Timer">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="13" r="9"/>
-                                <polyline points="12 7 12 13 15 15"/>
-                                <path d="M9 2h6"/>
-                            </svg>
-                        </button>
-                        <button class="mobile-control-btn" id="mobileSwitchBtn" title="Changer caméra">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M17 2l4 4-4 4"/>
-                                <path d="M3 11v-1a4 4 0 0 1 4-4h14"/>
-                                <path d="M7 22l-4-4 4-4"/>
-                                <path d="M21 13v1a4 4 0 0 1-4 4H3"/>
-                            </svg>
-                        </button>
-                    </div>
-
                     <!-- iOS-style Exposure Control (vertical slider) -->
                     <div class="exposure-control hidden" id="exposureControl">
                         <div class="exposure-slider">
@@ -306,13 +289,7 @@
         <!-- Bottom Controls -->
         <div class="bottom-controls">
             <div class="control-row">
-                <!-- Left Controls -->
-                <div class="left-controls">
-                    <button class="icon-btn" id="flashBtn" title="Flash">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                        </svg>
-                    </button>
+                <div class="utility-controls">
                     <button class="icon-btn" id="gridBtn" title="Grille">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <rect x="3" y="3" width="18" height="18"/>
@@ -328,6 +305,12 @@
                             <rect x="10" y="8" width="4" height="13"/>
                             <rect x="17" y="3" width="4" height="18"/>
                         </svg>
+                    </button>
+                    <button class="icon-btn" id="effectsBtn" title="Effets">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                    </button>
+                    <button class="icon-btn" id="timerBtn" title="Minuteur">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="9"/><polyline points="12 7 12 13 15 15"/><path d="M9 2h6"/></svg>
                     </button>
                 </div>
 
@@ -349,30 +332,6 @@
                     </button>
                 </div>
 
-                <!-- Right Controls -->
-                <div class="right-controls">
-                    <button class="icon-btn" id="switchCameraBtn" title="Changer de caméra">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M17 2l4 4-4 4"/>
-                            <path d="M3 11v-1a4 4 0 0 1 4-4h14"/>
-                            <path d="M7 22l-4-4 4-4"/>
-                            <path d="M21 13v1a4 4 0 0 1-4 4H3"/>
-                        </svg>
-                    </button>
-                    <button class="icon-btn" id="effectsBtn" title="Effets">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"/>
-                            <path d="M12 16v-4M12 8h.01"/>
-                        </svg>
-                    </button>
-                    <button class="icon-btn" id="timerBtn" title="Timer">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="13" r="9"/>
-                            <polyline points="12 7 12 13 15 15"/>
-                            <path d="M9 2h6"/>
-                        </svg>
-                    </button>
-                </div>
             </div>
         </div>
 
