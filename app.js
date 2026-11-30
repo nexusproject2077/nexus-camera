@@ -116,14 +116,13 @@ class NexusCamera {
     async setupCamera() {
         // Adjust resolution based on device
         const isMobile = window.innerWidth <= 768;
-        const idealWidth = isMobile ? 1280 : 1920;
-        const idealHeight = isMobile ? 720 : 1080;
 
         const constraints = {
             video: {
                 facingMode: this.facingMode,
-                width: { ideal: idealWidth },
-                height: { ideal: idealHeight }
+            width: { ideal: 720 },
+            height: { ideal: 1280 },
+            aspectRatio: { ideal: 9 / 16 }
             },
             audio: this.currentMode === 'video'
         };
@@ -141,8 +140,11 @@ class NexusCamera {
 
         // Setup canvas sizes (reduce on mobile for better performance)
         const canvasScale = isMobile ? 0.75 : 1;
-        this.canvas.width = Math.floor(this.video.videoWidth * canvasScale);
-        this.canvas.height = Math.floor(this.video.videoHeight * canvasScale);
+        const sourceRatio = this.video.videoWidth / this.video.videoHeight;
+        const targetRatio = 9 / 16;
+        const rawHeight = sourceRatio > targetRatio ? this.video.videoHeight : this.video.videoWidth / targetRatio;
+        this.canvas.height = Math.floor(rawHeight * canvasScale);
+        this.canvas.width = Math.floor(this.canvas.height * targetRatio);
         this.effectCanvas.width = this.canvas.width;
         this.effectCanvas.height = this.canvas.height;
 
@@ -152,6 +154,17 @@ class NexusCamera {
         } else {
             this.video.classList.remove('mirrored');
         }
+    }
+
+    sizeCaptureCanvases() {
+        const scale = window.innerWidth <= 768 ? 0.75 : 1;
+        const targetRatio = 9 / 16;
+        const sourceRatio = this.video.videoWidth / this.video.videoHeight;
+        const rawHeight = sourceRatio > targetRatio ? this.video.videoHeight : this.video.videoWidth / targetRatio;
+        this.canvas.height = Math.floor(rawHeight * scale);
+        this.canvas.width = Math.floor(this.canvas.height * targetRatio);
+        this.effectCanvas.width = this.canvas.width;
+        this.effectCanvas.height = this.canvas.height;
     }
 
     async initFaceLandmarker() {
@@ -249,9 +262,6 @@ class NexusCamera {
         document.getElementById('timerBtn').addEventListener('click', () => this.cycleTimer());
 
         // Mobile top controls
-        document.getElementById('mobileFlashBtn').addEventListener('click', () => this.toggleFlash());
-        document.getElementById('mobileTimerBtn').addEventListener('click', () => this.cycleTimer());
-        document.getElementById('mobileSwitchBtn').addEventListener('click', () => this.switchCamera());
 
         // Modals
         document.getElementById('closeGalleryBtn').addEventListener('click', () => this.closeGallery());
@@ -471,10 +481,7 @@ class NexusCamera {
             setTimeout(() => {
                 // Adjust canvas sizes after orientation change
                 if (this.video.videoWidth && this.video.videoHeight) {
-                    this.canvas.width = this.video.videoWidth;
-                    this.canvas.height = this.video.videoHeight;
-                    this.effectCanvas.width = this.video.videoWidth;
-                    this.effectCanvas.height = this.video.videoHeight;
+                    this.sizeCaptureCanvases();
                 }
             }, 300);
         });
@@ -514,11 +521,20 @@ class NexusCamera {
                     // The three surfaces use the same cover box. Keeping the canvas in
                     // intrinsic video coordinates avoids CSS crop/mirror landmark drift.
                     this.ctx.save();
-                    const crop = Math.min(1, 1 / this.digitalZoom);
-                    const sourceWidth = this.video.videoWidth * crop;
-                    const sourceHeight = this.video.videoHeight * crop;
+                    const zoomCrop = Math.min(1, 1 / this.digitalZoom);
+                    const frameRatio = this.canvas.width / this.canvas.height;
+                    const sourceRatio = this.video.videoWidth / this.video.videoHeight;
+                    let sourceWidth, sourceHeight;
+                    if (sourceRatio > frameRatio) {
+                        sourceHeight = this.video.videoHeight * zoomCrop;
+                        sourceWidth = sourceHeight * frameRatio;
+                    } else {
+                        sourceWidth = this.video.videoWidth * zoomCrop;
+                        sourceHeight = sourceWidth / frameRatio;
+                    }
                     const sourceX = (this.video.videoWidth - sourceWidth) / 2;
                     const sourceY = (this.video.videoHeight - sourceHeight) / 2;
+                    this.frameCrop = { sourceX, sourceY, sourceWidth, sourceHeight };
 
                     if (this.facingMode === 'user') {
                         // Flip horizontally for front camera
@@ -759,15 +775,22 @@ class NexusCamera {
         const mouth = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 308, 324, 318, 402, 317, 14, 87].map(i => landmarks[i]);
         if (mouth.some(point => !point)) return;
         const w = this.canvas.width, h = this.canvas.height;
-        const centre = mouth.reduce((sum, p) => ({ x: sum.x + p.x / mouth.length, y: sum.y + p.y / mouth.length }), { x: 0, y: 0 });
+        const crop = this.frameCrop || { sourceX: 0, sourceY: 0, sourceWidth: this.video.videoWidth, sourceHeight: this.video.videoHeight };
+        const toCanvas = (p) => ({
+            x: ((p.x * this.video.videoWidth - crop.sourceX) / crop.sourceWidth) * w,
+            y: ((p.y * this.video.videoHeight - crop.sourceY) / crop.sourceHeight) * h
+        });
+        const projectedMouth = mouth.map(toCanvas);
+        const centre = projectedMouth.reduce((sum, p) => ({ x: sum.x + p.x / mouth.length, y: sum.y + p.y / mouth.length }), { x: 0, y: 0 });
         const mask = document.createElement('canvas'); mask.width = w; mask.height = h;
         const m = mask.getContext('2d', { willReadFrequently: true });
         m.save(); m.filter = `blur(${Math.max(2, Math.round(w / 280))}px)`;
         m.fillStyle = '#fff'; m.beginPath();
-        mouth.forEach((p, index) => {
+        projectedMouth.forEach((p, index) => {
             // Front camera pixels were mirrored before drawing to the canvas.
-            const x = ((this.facingMode === 'user' ? 1 - p.x : p.x) * .78 + (this.facingMode === 'user' ? 1 - centre.x : centre.x) * .22) * w;
-            const y = (p.y * .78 + centre.y * .22) * h;
+            const mirroredX = this.facingMode === 'user' ? w - p.x : p.x;
+            const x = mirroredX * .78 + centre.x * .22;
+            const y = p.y * .78 + centre.y * .22;
             index ? m.lineTo(x, y) : m.moveTo(x, y);
         });
         m.closePath(); m.fill(); m.restore();
@@ -1172,11 +1195,8 @@ class NexusCamera {
                     };
                 });
 
-                // Update canvas sizes
-                this.canvas.width = this.video.videoWidth;
-                this.canvas.height = this.video.videoHeight;
-                this.effectCanvas.width = this.video.videoWidth;
-                this.effectCanvas.height = this.video.videoHeight;
+                // Keep output/capture in the same 9:16 frame after a camera change.
+                this.sizeCaptureCanvases();
 
                 // Determine if this is front or back camera
                 const label = selectedCamera.label.toLowerCase();
@@ -1224,7 +1244,6 @@ class NexusCamera {
 
     toggleFlash() {
         document.getElementById('flashBtn').classList.toggle('active');
-        document.getElementById('mobileFlashBtn').classList.toggle('active');
         // Flash would be implemented with device flash API if available
         this.showToast('Flash basculé', 'success');
     }
@@ -1236,15 +1255,12 @@ class NexusCamera {
         this.timerSeconds = timers[nextIndex];
 
         const btn = document.getElementById('timerBtn');
-        const mobileBtn = document.getElementById('mobileTimerBtn');
 
         if (this.timerSeconds === 0) {
             btn.classList.remove('active');
-            mobileBtn.classList.remove('active');
             this.showToast('Timer désactivé', 'success');
         } else {
             btn.classList.add('active');
-            mobileBtn.classList.add('active');
             this.showToast(`Timer: ${this.timerSeconds}s`, 'success');
         }
     }
@@ -1545,11 +1561,14 @@ window.addEventListener('resize', syncAppViewportHeight, { passive: true });
 window.addEventListener('orientationchange', syncAppViewportHeight, { passive: true });
 window.visualViewport?.addEventListener('resize', syncAppViewportHeight, { passive: true });
 window.visualViewport?.addEventListener('scroll', syncAppViewportHeight, { passive: true });
+window.addEventListener('pagehide', () => {
+    window.nexusCamera?.stream?.getTracks().forEach(track => track.stop());
+}, { passive: true });
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-        new NexusCamera();
+        window.nexusCamera = new NexusCamera();
     });
 } else {
-    new NexusCamera();
+    window.nexusCamera = new NexusCamera();
 }

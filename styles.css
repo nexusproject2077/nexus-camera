@@ -1635,3 +1635,45 @@ input:checked + .slider:before {
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
+
+/* Camera redesign: compact monochrome 9:16 workspace */
+:root { --primary: #fff; --bg-dark: #000; --bg-darker: #000; --bg-light: #17171a; --glass: rgba(23, 23, 26, .92); --border: rgba(255,255,255,.12); --text-dim: #9a9aa0; }
+body { background: #000; height: var(--app-height, 100dvh); }
+#app { height: var(--app-height, 100dvh); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #000; overflow: hidden; }
+.app-header { min-height: 64px; padding: max(.65rem, env(safe-area-inset-top)) 1rem .65rem; background: #000; border-bottom: 1px solid var(--border); backdrop-filter: none; z-index: 50; }
+.logo { color: #fff; font-size: .82rem; letter-spacing: .16em; }
+.logo svg { width: 24px; height: 24px; animation: none; }
+.header-controls { gap: .45rem; }
+.app-header .icon-btn, .utility-controls .icon-btn { width: 42px; height: 42px; border-radius: 12px; background: #17171a; color: #fff; box-shadow: none; }
+.camera-view { min-height: 0; padding: .5rem; display: grid; place-items: center; background: #000; overflow: hidden; }
+.video-container { height: 100%; max-height: 100%; width: auto; max-width: 100%; aspect-ratio: 9 / 16; flex: none; border-radius: 20px; background: #17171a; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+#video, #canvas, #effectCanvas { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.zoom-control { bottom: 1rem; z-index: 25; }
+.zoom-presets { padding: .25rem; border-radius: 999px; background: rgba(0,0,0,.72); border-color: rgba(255,255,255,.22); }
+.zoom-btn { min-width: 48px; padding: .45rem .65rem; font-size: .78rem; }
+.zoom-btn.active { border: 1px solid #fff; background: #fff; color: #000; }
+.bottom-controls { flex-shrink: 0; padding: .6rem max(1rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); background: #000; border: 0; backdrop-filter: none; }
+.control-row { width: min(440px, 100%); display: grid; grid-template-columns: 1fr; gap: .65rem; }
+.center-controls { order: 1; gap: .65rem; }
+.mode-selector { width: 100%; max-width: 100%; justify-content: center; overflow: hidden; padding: .25rem; background: #17171a; border-radius: 999px; }
+.mode-tab { padding: .45rem .7rem; font-size: .7rem; letter-spacing: .04em; }
+.mode-tab.active { background: #fff; color: #000; box-shadow: none; }
+.mode-tab[data-mode="slowmo"], .mode-tab[data-mode="night"], .mode-tab[data-mode="pro"], .mode-tab[data-mode="single-take"] { display: none; }
+.capture-btn { width: 70px; height: 70px; }
+.capture-ring { border-width: 4px; }
+.capture-inner { inset: 8px; background: #fff; }
+.utility-controls { order: 2; display: flex; justify-content: center; gap: .65rem; }
+.utility-controls .icon-btn { min-width: 42px; min-height: 42px; }
+.left-controls, .right-controls, .mobile-top-controls { display: none !important; }
+.side-panel { background: #17171a; border-left: 1px solid var(--border); }
+@media (min-width: 769px) {
+    .app-header { padding-left: 2rem; padding-right: 2rem; }
+    .camera-view { padding: 1rem; }
+    .video-container { border-radius: 24px; }
+    .bottom-controls { padding-bottom: 1rem; }
+}
+@media (max-width: 380px) {
+    .logo span, #settingsBtn { display: none; }
+    .mode-tab { padding-inline: .55rem; font-size: .66rem; }
+    .bottom-controls { padding-inline: .65rem; }
+}
