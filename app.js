@@ -53,6 +53,13 @@ class NexusCamera {
         this.photographicStyle = 'standard';
         this.exposure = 0;
         this.zoom = 1;
+        this.digitalZoom = 1;
+        this.faceLandmarker = null;
+        this.lastFaceResult = null;
+        this.lastLandmarkAt = 0;
+        this.landmarkBusy = false;
+        this.lastProcessingCost = 0;
+        this.frameBudget = 1000 / 60;
 
         // Gallery
         this.gallery = JSON.parse(localStorage.getItem('nexusGallery')) || [];
@@ -83,6 +90,7 @@ class NexusCamera {
         try {
             await this.enumerateCameras();
             await this.setupCamera();
+            this.initFaceLandmarker(); // non-blocking: camera still works offline / without the model
             this.setupEventListeners();
             this.setupTouchSupport();
             this.startVideoProcessing();
@@ -143,6 +151,21 @@ class NexusCamera {
             this.video.classList.add('mirrored');
         } else {
             this.video.classList.remove('mirrored');
+        }
+    }
+
+    async initFaceLandmarker() {
+        try {
+            const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
+            const fileset = await vision.FilesetResolver.forVisionTasks(
+                'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+            );
+            this.faceLandmarker = await vision.FaceLandmarker.createFromOptions(fileset, {
+                baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task' },
+                runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: false
+            });
+        } catch (error) {
+            console.warn('Teeth whitening model unavailable:', error);
         }
     }
 
@@ -231,6 +254,10 @@ class NexusCamera {
         // Modals
         document.getElementById('closeGalleryBtn').addEventListener('click', () => this.closeGallery());
         document.getElementById('closeSettingsBtn').addEventListener('click', () => this.closeSettings());
+        document.getElementById('closeViewerBtn').addEventListener('click', () => this.closeMediaViewer());
+        document.getElementById('mediaViewer').addEventListener('click', (e) => {
+            if (e.target.id === 'mediaViewer') this.closeMediaViewer();
+        });
         document.getElementById('closePanelBtn').addEventListener('click', () => this.toggleSidePanel());
 
         // Click on modal background to close
@@ -314,7 +341,7 @@ class NexusCamera {
 
         // Video container click for focus
         document.querySelector('.video-container').addEventListener('click', (e) => {
-            this.showFocusIndicator(e.clientX, e.clientY);
+            this.focusAt(e.clientX, e.clientY);
 
             // Show exposure control on tap (iOS style)
             if (this.currentMode === 'photo' || this.currentMode === 'portrait') {
@@ -364,13 +391,22 @@ class NexusCamera {
             lastTap = currentTime;
         });
 
-        // Pinch to zoom (optional - can be enabled)
+        // Pinch to zoom: native camera zoom when exposed, visual fallback otherwise.
         let initialDistance = 0;
-        document.querySelector('.video-container').addEventListener('touchstart', (e) => {
+        let initialZoom = 1;
+        const videoContainer = document.querySelector('.video-container');
+        videoContainer.addEventListener('touchstart', (e) => {
             if (e.touches.length === 2) {
                 initialDistance = this.getTouchDistance(e.touches[0], e.touches[1]);
+                initialZoom = this.zoom;
             }
-        });
+        }, { passive: true });
+        videoContainer.addEventListener('touchmove', (e) => {
+            if (e.touches.length !== 2 || !initialDistance) return;
+            e.preventDefault();
+            const ratio = this.getTouchDistance(e.touches[0], e.touches[1]) / initialDistance;
+            this.setZoom(initialZoom * ratio, false);
+        }, { passive: false });
 
         // Handle swipe gestures
         const handleSwipeGesture = () => {
@@ -466,29 +502,42 @@ class NexusCamera {
             if (!this.video.paused && !this.video.ended) {
                 // Throttle frame rate for better performance (60 FPS max)
                 const elapsed = timestamp - this.lastFrameTime;
-                const targetFrameTime = this.isMobile ? 33 : 16; // 30 FPS mobile, 60 FPS desktop
+                const targetFrameTime = Math.max(this.isMobile ? 16.7 : 16.7, this.frameBudget);
 
                 if (elapsed >= targetFrameTime) {
                     this.lastFrameTime = timestamp;
                     this.frameCount++;
 
-                    // Draw video to canvas with flip for front camera
+                    const startedAt = performance.now();
+                    // The three surfaces use the same cover box. Keeping the canvas in
+                    // intrinsic video coordinates avoids CSS crop/mirror landmark drift.
                     this.ctx.save();
+                    const crop = Math.min(1, 1 / this.digitalZoom);
+                    const sourceWidth = this.video.videoWidth * crop;
+                    const sourceHeight = this.video.videoHeight * crop;
+                    const sourceX = (this.video.videoWidth - sourceWidth) / 2;
+                    const sourceY = (this.video.videoHeight - sourceHeight) / 2;
 
                     if (this.facingMode === 'user') {
                         // Flip horizontally for front camera
                         this.ctx.scale(-1, 1);
-                        this.ctx.drawImage(this.video, -this.canvas.width, 0, this.canvas.width, this.canvas.height);
+                        this.ctx.drawImage(this.video, sourceX, sourceY, sourceWidth, sourceHeight, -this.canvas.width, 0, this.canvas.width, this.canvas.height);
                     } else {
-                        this.ctx.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height);
+                        this.ctx.drawImage(this.video, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, this.canvas.width, this.canvas.height);
                     }
 
                     this.ctx.restore();
+
+                    this.updateFaceLandmarks(timestamp);
 
                     // Apply filters and effects
                     this.applyManualControls();
                     this.applyFilter();
                     this.applyCreativeMode();
+
+                    const cost = performance.now() - startedAt;
+                    this.lastProcessingCost = cost;
+                    this.frameBudget = cost > 18 ? Math.min(33.3, cost + 2) : Math.max(16.7, this.frameBudget - .5);
 
                     // Update histogram if visible (less frequently)
                     if (!document.getElementById('histogram').classList.contains('hidden') && this.frameCount % 3 === 0) {
@@ -608,6 +657,10 @@ class NexusCamera {
     }
 
     applyFilter() {
+        if (this.currentFilter === 'teeth-whitening') {
+            this.applyTeethWhitening();
+            return;
+        }
         const imageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
         const data = imageData.data;
 
@@ -681,6 +734,60 @@ class NexusCamera {
         }
 
         this.ctx.putImageData(imageData, 0, 0);
+    }
+
+    updateFaceLandmarks(timestamp) {
+        // Inference runs at ~15 fps; the last good mask is reused between frames.
+        if (!this.faceLandmarker || this.landmarkBusy || timestamp - this.lastLandmarkAt < 66) return;
+        try {
+            this.landmarkBusy = true;
+            this.lastFaceResult = this.faceLandmarker.detectForVideo(this.video, timestamp);
+            this.lastLandmarkAt = timestamp;
+        } catch (error) {
+            console.warn('Face landmark frame skipped:', error);
+        } finally {
+            this.landmarkBusy = false;
+        }
+    }
+
+    applyTeethWhitening() {
+        const landmarks = this.lastFaceResult?.faceLandmarks?.[0];
+        if (!landmarks) return;
+        // MediaPipe outer-mouth contour, contracted toward its centre to avoid lips.
+        const mouth = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 308, 324, 318, 402, 317, 14, 87].map(i => landmarks[i]);
+        if (mouth.some(point => !point)) return;
+        const w = this.canvas.width, h = this.canvas.height;
+        const centre = mouth.reduce((sum, p) => ({ x: sum.x + p.x / mouth.length, y: sum.y + p.y / mouth.length }), { x: 0, y: 0 });
+        const mask = document.createElement('canvas'); mask.width = w; mask.height = h;
+        const m = mask.getContext('2d', { willReadFrequently: true });
+        m.save(); m.filter = `blur(${Math.max(2, Math.round(w / 280))}px)`;
+        m.fillStyle = '#fff'; m.beginPath();
+        mouth.forEach((p, index) => {
+            // Front camera pixels were mirrored before drawing to the canvas.
+            const x = ((this.facingMode === 'user' ? 1 - p.x : p.x) * .78 + (this.facingMode === 'user' ? 1 - centre.x : centre.x) * .22) * w;
+            const y = (p.y * .78 + centre.y * .22) * h;
+            index ? m.lineTo(x, y) : m.moveTo(x, y);
+        });
+        m.closePath(); m.fill(); m.restore();
+        const pixels = this.ctx.getImageData(0, 0, w, h);
+        const alpha = m.getImageData(0, 0, w, h).data;
+        for (let i = 0; i < pixels.data.length; i += 4) {
+            const edge = alpha[i + 3] / 255;
+            if (edge < .02) continue;
+            const r = pixels.data[i], g = pixels.data[i + 1], b = pixels.data[i + 2];
+            const luma = .2126 * r + .7152 * g + .0722 * b;
+            const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+            // Dark oral cavity and saturated tongue/lips receive virtually no treatment.
+            const toothConfidence = Math.max(0, Math.min(1, (luma - 58) / 105)) * Math.max(0, 1 - chroma * 1.35);
+            const amount = edge * toothConfidence * .52;
+            if (!amount) continue;
+            const neutral = (r + g + b) / 3;
+            const lift = Math.min(255, neutral + 32 * toothConfidence);
+            pixels.data[i] = r + (lift - r) * amount;
+            pixels.data[i + 1] = g + (lift - g) * amount;
+            pixels.data[i + 2] = b + (lift - b) * amount;
+        }
+        this.ctx.putImageData(pixels, 0, 0);
     }
 
     applyGlitchEffect(data) {
@@ -882,18 +989,21 @@ class NexusCamera {
             // Get canvas stream
             const canvasStream = this.canvas.captureStream(30);
 
-            // Add audio if available
-            if (this.stream.getAudioTracks().length > 0) {
-                const audioTrack = this.stream.getAudioTracks()[0];
+            // Camera was often opened in photo mode, so acquire audio on demand.
+            const audioStream = this.stream.getAudioTracks().length ? this.stream : await navigator.mediaDevices.getUserMedia({ audio: true });
+            const audioTrack = audioStream.getAudioTracks()[0];
+            if (audioTrack) {
                 canvasStream.addTrack(audioTrack);
             }
 
-            // Setup recorder
+            // Safari advertises MP4/H.264 on recent iOS; negotiate instead of forcing WebM.
+            const mimeType = this.getRecordingMimeType();
+            if (!window.MediaRecorder) throw new Error('MediaRecorder is not supported by this browser');
             this.recordedChunks = [];
-            this.mediaRecorder = new MediaRecorder(canvasStream, {
-                mimeType: 'video/webm;codecs=vp9',
-                videoBitsPerSecond: 5000000
-            });
+            const options = { videoBitsPerSecond: 5000000 };
+            if (mimeType) options.mimeType = mimeType;
+            this.recordingMimeType = mimeType || 'video/mp4';
+            this.mediaRecorder = new MediaRecorder(canvasStream, options);
 
             this.mediaRecorder.ondataavailable = (e) => {
                 if (e.data.size > 0) {
@@ -902,7 +1012,8 @@ class NexusCamera {
             };
 
             this.mediaRecorder.onstop = () => {
-                const blob = new Blob(this.recordedChunks, { type: 'video/webm' });
+                const type = this.mediaRecorder.mimeType || this.recordingMimeType;
+                const blob = new Blob(this.recordedChunks, { type });
                 const url = URL.createObjectURL(blob);
 
                 const item = {
@@ -927,6 +1038,17 @@ class NexusCamera {
             console.error('Recording error:', error);
             this.showToast('Erreur d\'enregistrement', 'error');
         }
+    }
+
+    getRecordingMimeType() {
+        const candidates = [
+            'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+            'video/mp4',
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm'
+        ];
+        return candidates.find(type => MediaRecorder.isTypeSupported?.(type)) || '';
     }
 
     stopRecording() {
@@ -1150,6 +1272,18 @@ class NexusCamera {
         }
     }
 
+    async focusAt(x, y) {
+        this.showFocusIndicator(x, y);
+        const track = this.stream?.getVideoTracks?.()[0];
+        const capabilities = track?.getCapabilities?.() || {};
+        const constraints = {};
+        if (capabilities.focusMode?.includes('single-shot')) constraints.focusMode = 'single-shot';
+        if (capabilities.exposureMode?.includes('continuous')) constraints.exposureMode = 'continuous';
+        if (Object.keys(constraints).length) {
+            try { await track.applyConstraints({ advanced: [constraints] }); } catch (_) { /* browser may expose but reject a capability */ }
+        }
+    }
+
     showFocusIndicator(x, y) {
         const indicator = document.getElementById('focusIndicator');
         indicator.style.left = `${x}px`;
@@ -1206,17 +1340,23 @@ class NexusCamera {
     }
 
     viewMedia(item) {
-        if (item.type === 'photo') {
-            const link = document.createElement('a');
-            link.href = item.data;
-            link.download = `nexus-photo-${item.id}.jpg`;
-            link.click();
-        } else if (item.type === 'video') {
-            const link = document.createElement('a');
-            link.href = item.data;
-            link.download = `nexus-video-${item.id}.webm`;
-            link.click();
-        }
+        const host = document.getElementById('viewerMedia');
+        host.replaceChildren();
+        const media = document.createElement(item.type === 'photo' ? 'img' : 'video');
+        media.src = item.data;
+        if (item.type === 'video') { media.controls = true; media.autoplay = true; media.playsInline = true; }
+        host.appendChild(media);
+        const extension = item.type === 'photo' ? 'jpg' : (this.recordingMimeType?.includes('mp4') ? 'mp4' : 'webm');
+        const download = document.getElementById('downloadMediaBtn');
+        download.href = item.data; download.download = `nexus-${item.type}-${item.id}.${extension}`;
+        document.getElementById('mediaViewer').classList.remove('hidden');
+    }
+
+    closeMediaViewer() {
+        const host = document.getElementById('viewerMedia');
+        host.querySelector('video')?.pause();
+        host.replaceChildren();
+        document.getElementById('mediaViewer').classList.add('hidden');
     }
 
     openSettings() {
@@ -1249,33 +1389,26 @@ class NexusCamera {
     }
 
     // Zoom functionality
-    applyZoom() {
-        // Apply digital zoom by adjusting video constraints
-        if (this.stream) {
-            const track = this.stream.getVideoTracks()[0];
-            const capabilities = track.getCapabilities();
+    applyZoom() { this.setZoom(this.zoom, true); }
 
-            if (capabilities.zoom) {
-                const constraints = {
-                    advanced: [{ zoom: this.zoom }]
-                };
-                track.applyConstraints(constraints)
-                    .then(() => {
-                        this.showToast(`Zoom: ${this.zoom}×`, 'success');
-                    })
-                    .catch(() => {
-                        // Fallback: apply digital zoom via CSS transform
-                        this.video.style.transform = `scale(${this.zoom})`;
-                        this.showToast(`Zoom numérique: ${this.zoom}×`, 'success');
-                    });
-            } else {
-                // Digital zoom fallback
-                this.video.style.transform = this.facingMode === 'user'
-                    ? `scaleX(-${this.zoom}) scaleY(${this.zoom})`
-                    : `scale(${this.zoom})`;
-                this.showToast(`Zoom numérique: ${this.zoom}×`, 'success');
-            }
-        }
+    setZoom(value, announce = false) {
+        const track = this.stream?.getVideoTracks?.()[0];
+        const capabilities = track?.getCapabilities?.() || {};
+        const min = capabilities.zoom?.min ?? .5, max = capabilities.zoom?.max ?? 10;
+        this.zoom = Math.max(min, Math.min(max, value));
+        document.querySelectorAll('.zoom-btn').forEach(btn => btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.zoom) - this.zoom) < .05));
+        if (!track) return;
+        if (capabilities.zoom) {
+            track.applyConstraints({ advanced: [{ zoom: this.zoom }] })
+                .catch(() => this.applyDigitalZoom());
+        } else this.applyDigitalZoom();
+        if (announce) this.showToast(`Zoom: ${this.zoom.toFixed(1)}×`, 'success');
+    }
+
+    applyDigitalZoom() {
+        this.digitalZoom = this.zoom;
+        // The canvas remains the single source of truth for preview and capture.
+        this.video.style.transform = this.facingMode === 'user' ? 'scaleX(-1)' : 'none';
     }
 
     // Photographic Styles (iOS 18)
