@@ -1,5 +1,5 @@
 // Nexus Camera Service Worker
-const CACHE_NAME = 'nexus-camera-v1.0.1';
+const CACHE_NAME = 'nexus-camera-v1.0.2';
 const urlsToCache = [
   './',
   './index.html',
