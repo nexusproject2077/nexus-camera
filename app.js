@@ -202,6 +202,7 @@ class NexusCamera {
     }
 
     setupEventListeners() {
+        document.querySelector('.mode-tab.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
         // Mode switching
         document.querySelectorAll('.mode-tab').forEach(tab => {
             tab.addEventListener('click', (e) => {
@@ -529,9 +530,7 @@ class NexusCamera {
         const isMobile = window.innerWidth <= 768;
 
         // Close side panel on desktop if it was open
-        if (!isMobile && document.getElementById('sidePanel').classList.contains('open')) {
-            this.toggleSidePanel();
-        }
+        // Keep the effects panel open across layout changes.
     }
 
     startVideoProcessing() {
