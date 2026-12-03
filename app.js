@@ -97,7 +97,7 @@ class NexusCamera {
             this.startVideoProcessing();
             this.loadSettings();
             this.updateGallery();
-            this.showToast('Caméra prête !', 'success');
+            // Camera preview itself confirms readiness; avoid obstructing controls.
         } catch (error) {
             console.error('Initialization error:', error);
             this.showToast('Erreur d\'accès à la caméra', 'error');
