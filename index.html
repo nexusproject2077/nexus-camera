@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#00f3ff">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -31,23 +31,23 @@
                 <span>NEXUS CAM</span>
             </div>
             <div class="header-controls" aria-label="Commandes caméra">
-                <button class="icon-btn" id="settingsBtn" title="Paramètres">
+                <button class="icon-btn" id="settingsBtn" title="Paramètres" aria-label="Paramètres">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="3"/>
                         <path d="M12 1v6m0 6v6m-5.656-6.344l4.243 4.243m3.536-3.536l4.243 4.243M1 12h6m6 0h6m-6-5.656l4.243-4.243m-3.536 3.536l4.243-4.243"/>
                     </svg>
                 </button>
-                <button class="icon-btn" id="galleryBtn" title="Galerie">
+                <button class="icon-btn" id="galleryBtn" title="Galerie" aria-label="Galerie">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <rect x="3" y="3" width="18" height="18" rx="2"/>
                         <circle cx="8.5" cy="8.5" r="1.5"/>
                         <polyline points="21 15 16 10 5 21"/>
                     </svg>
                 </button>
-                <button class="icon-btn" id="flashBtn" title="Flash">
+                <button class="icon-btn" id="flashBtn" title="Flash" aria-label="Flash">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                 </button>
-                <button class="icon-btn" id="switchCameraBtn" title="Changer de caméra">
+                <button class="icon-btn" id="switchCameraBtn" title="Changer de caméra" aria-label="Changer de caméra">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
                 </button>
             </div>
@@ -65,7 +65,7 @@
                     <!-- iOS-style Exposure Control (vertical slider) -->
                     <div class="exposure-control hidden" id="exposureControl">
                         <div class="exposure-slider">
-                            <div class="exposure-icon">☀️</div>
+                            <div class="exposure-icon"><svg class="nexus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></div>
                             <input type="range" id="exposureSlider" min="-2" max="2" step="0.1" value="0" orient="vertical">
                             <div class="exposure-value" id="exposureValue">0</div>
                         </div>
@@ -173,22 +173,22 @@
                         <h4>Modes Créatifs</h4>
                         <div class="mode-list">
                             <button class="mode-btn" data-mode="particles">
-                                <span>🌟</span> Particules
+                                <span><svg class="nexus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/><path d="M19 2v4m-2-2h4"/></svg></span> Particules
                             </button>
                             <button class="mode-btn" data-mode="double-exposure">
-                                <span>👥</span> Double Exposition
+                                <span><svg class="nexus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="13" height="13" rx="3"/><rect x="8" y="8" width="13" height="13" rx="3"/></svg></span> Double Exposition
                             </button>
                             <button class="mode-btn" data-mode="portrait">
-                                <span>🎭</span> Mode Portrait
+                                <span><svg class="nexus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2Z"/></svg></span> Mode Portrait
                             </button>
                             <button class="mode-btn" data-mode="face-ar">
-                                <span>😀</span> AR Visage
+                                <span><svg class="nexus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M8 10h.01M16 10h.01M9 15q3 3 6 0"/></svg></span> AR Visage
                             </button>
                             <button class="mode-btn" data-mode="kaleidoscope">
-                                <span>🔷</span> Kaleidoscope
+                                <span><svg class="nexus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2l10 10-10 10L2 12Z M12 2v20M2 12h20"/></svg></span> Kaleidoscope
                             </button>
                             <button class="mode-btn" data-mode="pixelate">
-                                <span>🎮</span> Pixel Art
+                                <span><svg class="nexus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span> Pixel Art
                             </button>
                         </div>
                     </div>
@@ -253,8 +253,8 @@
                                 <span class="value-display" id="focusValue">Auto</span>
                             </label>
                             <div class="pro-presets">
-                                <button class="pro-btn" id="saveProPreset">💾 Sauvegarder Preset</button>
-                                <button class="pro-btn" id="loadProPreset">📂 Charger Preset</button>
+                                <button class="pro-btn" id="saveProPreset"><svg class="nexus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 3h13l4 4v14H3V3Z M7 3v6h10V3M7 21v-8h10v8"/></svg> Sauvegarder Preset</button>
+                                <button class="pro-btn" id="loadProPreset"><svg class="nexus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 19V5h7l3 3h8v3M3 19l4-8h15l-4 8Z"/></svg> Charger Preset</button>
                             </div>
                         </div>
                     </div>
@@ -297,7 +297,7 @@
         <div class="bottom-controls">
             <div class="control-row">
                 <div class="utility-controls">
-                    <button class="icon-btn" id="gridBtn" title="Grille">
+                    <button class="icon-btn" id="gridBtn" title="Grille" aria-label="Grille">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <rect x="3" y="3" width="18" height="18"/>
                             <line x1="3" y1="9" x2="21" y2="9"/>
@@ -306,17 +306,17 @@
                             <line x1="15" y1="3" x2="15" y2="21"/>
                         </svg>
                     </button>
-                    <button class="icon-btn" id="histogramBtn" title="Histogramme">
+                    <button class="icon-btn" id="histogramBtn" title="Histogramme" aria-label="Histogramme">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <rect x="3" y="13" width="4" height="8"/>
                             <rect x="10" y="8" width="4" height="13"/>
                             <rect x="17" y="3" width="4" height="18"/>
                         </svg>
                     </button>
-                    <button class="icon-btn" id="effectsBtn" title="Effets">
+                    <button class="icon-btn" id="effectsBtn" title="Effets" aria-label="Effets">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
                     </button>
-                    <button class="icon-btn" id="timerBtn" title="Minuteur">
+                    <button class="icon-btn" id="timerBtn" title="Minuteur" aria-label="Minuteur">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="9"/><polyline points="12 7 12 13 15 15"/><path d="M9 2h6"/></svg>
                     </button>
                 </div>
