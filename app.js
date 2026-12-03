@@ -1377,7 +1377,7 @@ class NexusCamera {
 
                 const playIcon = document.createElement('div');
                 playIcon.className = 'play-icon';
-                playIcon.innerHTML = '▶';
+                playIcon.innerHTML = '<svg class="nexus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5l12 7-12 7Z" fill="currentColor" stroke="none"/></svg>';
                 div.appendChild(playIcon);
             }
 
