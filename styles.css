@@ -1859,3 +1859,16 @@ button:active:not(:disabled) { opacity: .75; }
 
 .toast:not(.hidden) { opacity: 1; visibility: visible; transform: translate(-50%,0); }
 .toast.hidden { opacity: 0; visibility: hidden; }
+
+/* Exact portrait 9:16 preview, with controls overlaid to preserve screen width. */
+@media (orientation: portrait) and (max-width: 700px) {
+ #app { display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); position: relative; }
+ .camera-view { grid-area: 1 / 1; padding: calc(var(--safe-t) + 48px) max(6px,var(--safe-r)) calc(var(--safe-b) + 66px) max(6px,var(--safe-l)); place-items: center; container-type: size; }
+ .video-container { width: min(100cqw,56.25cqh); height: auto; aspect-ratio: 9 / 16; max-width: 100%; max-height: 100%; flex: none; }
+ .app-header { position: absolute; inset: 0 0 auto; z-index: 60; background: linear-gradient(#000,rgba(0,0,0,.4)); border: 0; }
+ .bottom-controls { position: absolute; inset: auto 0 0; z-index: 60; background: linear-gradient(transparent,rgba(0,0,0,.85) 45%,#000); pointer-events: none; padding: 6px max(12px,var(--safe-r)) max(8px,var(--safe-b)) max(12px,var(--safe-l)); }
+ .bottom-controls button, .bottom-controls .mode-selector { pointer-events: auto; }
+ .control-row, .center-controls { gap: 4px; }
+ .utility-controls { gap: 8px; }
+ .zoom-control { bottom: 116px; }
+}
