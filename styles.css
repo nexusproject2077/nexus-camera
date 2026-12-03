@@ -1783,3 +1783,50 @@ button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
  .utility-controls { flex-wrap: wrap; gap: 4px; }
  .capture-btn { width: 60px; height: 60px; min-width: 60px; min-height: 60px; }
 }
+
+/* Materials — Apple HIG inspired, web implementation */
+:root {
+ --material-clear: rgba(0,0,0,.35);
+ --material-regular: rgba(35,35,39,.88);
+ --material-thick: #17171a;
+ --material-edge: rgba(255,255,255,.24);
+ --material-highlight: inset 0 1px 0 rgba(255,255,255,.18);
+}
+.zoom-presets, .exposure-slider, .viewer-close, .viewer-download {
+ background: var(--material-clear);
+ color: #fff;
+ border: 1px solid var(--material-edge);
+ box-shadow: var(--material-highlight), 0 2px 8px rgba(0,0,0,.18);
+ -webkit-backdrop-filter: blur(8px) saturate(115%);
+ backdrop-filter: blur(8px) saturate(115%);
+}
+.zoom-btn { color: #fff; text-shadow: 0 1px 3px #000; }
+.zoom-btn.active { color: #000; text-shadow: none; background: #fff; }
+.mode-selector, .app-header .icon-btn, .utility-controls .icon-btn {
+ background: var(--material-regular);
+ border: 1px solid var(--material-edge);
+ box-shadow: var(--material-highlight);
+ -webkit-backdrop-filter: none;
+ backdrop-filter: none;
+}
+.app-header .icon-btn, .utility-controls .icon-btn { border-radius: 50%; }
+.app-header .icon-btn.active, .utility-controls .icon-btn.active, .mode-tab.active { background: #fff; color: #000; border-color: #fff; }
+.mode-tab:not(.active) { color: #fff; }
+.side-panel, .panel-header, .settings-content { background: var(--material-thick); }
+.panel-header, .filter-btn, .mode-btn, .selfie-section, .modal, .media-viewer, .toast, .histogram, .recording-indicator {
+ -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.modal { background: rgba(0,0,0,.76); }
+.modal-content, .toast { background: var(--material-thick); }
+.gallery-content, .gallery-grid { background: #000; }
+.media-viewer { background: #000; }
+.capture-inner { background: #fff; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+ .zoom-presets, .exposure-slider, .viewer-close, .viewer-download { background: rgba(0,0,0,.85); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+ .zoom-presets, .exposure-slider, .viewer-close, .viewer-download, .mode-selector, .app-header .icon-btn, .utility-controls .icon-btn {
+  background: #17171a; border-color: #aaa; -webkit-backdrop-filter: none; backdrop-filter: none;
+ }
+ .zoom-btn.active, .mode-tab.active, .app-header .icon-btn.active, .utility-controls .icon-btn.active { background: #fff; color: #000; }
+}
