@@ -1830,3 +1830,13 @@ button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
  }
  .zoom-btn.active, .mode-tab.active, .app-header .icon-btn.active, .utility-controls .icon-btn.active { background: #fff; color: #000; }
 }
+
+/* Gestures: scope custom manipulation to the viewfinder and panel headers. */
+.video-container { touch-action: none; user-select: none; -webkit-user-select: none; }
+.video-container button, .video-container input { touch-action: manipulation; }
+.panel-header, .modal-header { touch-action: none; }
+button { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+button:active:not(:disabled) { opacity: .75; }
+@media (prefers-reduced-motion: reduce) {
+ *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
