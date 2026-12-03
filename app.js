@@ -202,14 +202,14 @@ class NexusCamera {
     }
 
     setupEventListeners() {
-        document.querySelector('.mode-tab.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+        requestAnimationFrame(() => { const tab=document.querySelector('.mode-tab.active'); if(tab){const dock=tab.parentElement; dock.scrollLeft+=tab.getBoundingClientRect().left-dock.getBoundingClientRect().left-(dock.clientWidth-tab.offsetWidth)/2;} });
         // Mode switching
         document.querySelectorAll('.mode-tab').forEach(tab => {
             tab.addEventListener('click', (e) => {
                 document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
                 e.currentTarget.classList.add('active');
                 // Keep the selected mode reachable on narrow iPhone screens.
-                e.currentTarget.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest', inline: 'center' });
+                const dock = e.currentTarget.parentElement; dock.scrollTo({left: dock.scrollLeft + e.currentTarget.getBoundingClientRect().left - dock.getBoundingClientRect().left - (dock.clientWidth-e.currentTarget.offsetWidth)/2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
                 this.currentMode = e.currentTarget.dataset.mode;
 
                 // Show/hide Pro controls based on mode
