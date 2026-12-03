@@ -1232,7 +1232,7 @@ class NexusCamera {
 
             // Setup new camera
             await this.setupCamera();
-            this.showToast('Caméra changée', 'success');
+            /* Camera switch is visually self-evident. */
         }
     }
 
