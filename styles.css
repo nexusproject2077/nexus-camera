@@ -1872,3 +1872,32 @@ button:active:not(:disabled) { opacity: .75; }
  .utility-controls { gap: 8px; }
  .zoom-control { bottom: 116px; }
 }
+
+/* Camera composition: exact 9:16 frame, shutter inside, mode dock below. */
+.camera-mode-dock { display:flex; align-items:center; gap:8px; width:100%; min-width:0; }
+.camera-mode-dock .mode-selector { flex:1; min-width:0; }
+.center-controls { display:flex; flex-direction:row; justify-content:space-between; align-items:center; }
+.capture-spacer { width:44px; flex:none; order:3; }
+#effectsBtn { order:1; }
+#captureBtn { order:2; }
+@media (orientation:portrait) and (max-width:700px) {
+ #app { --dock-height:60px; --frame-width:min(100vw,calc((var(--app-height,100dvh) - var(--safe-t) - var(--safe-b) - var(--dock-height)) * .5625)); --frame-height:calc(var(--frame-width) * 16 / 9); display:block; }
+ .camera-view { position:absolute; inset:var(--safe-t) 0 auto; height:var(--frame-height); padding:0; display:flex; justify-content:center; container-type:normal; }
+ .video-container { width:var(--frame-width); height:var(--frame-height); max-width:none; max-height:none; aspect-ratio:9/16; border-radius:0; box-shadow:none; }
+ .app-header { inset:var(--safe-t) 0 auto; padding:4px 8px; min-height:0; background:linear-gradient(#0005,transparent); }
+ .app-header .logo { display:none; }
+ .header-controls { width:100%; justify-content:center; gap:8px; }
+ .app-header .icon-btn { background:transparent; border:0; box-shadow:none; text-shadow:0 1px 3px #000; }
+ .bottom-controls { inset:calc(var(--safe-t) + var(--frame-height) - 92px) 0 auto; padding:0; background:none; }
+ .control-row { width:100%; max-width:none; display:flex; flex-direction:column; gap:0; }
+ .center-controls { height:92px; padding:0 24px; width:100%; background:linear-gradient(transparent,#0003); }
+ .capture-btn { width:76px; height:76px; min-width:76px; min-height:76px; }
+ .camera-mode-dock { height:var(--dock-height); padding:6px 12px; background:#000; }
+ .camera-mode-dock > .icon-btn { width:44px; height:44px; min-width:44px; flex:none; border-radius:50%; background:#232327; }
+ .mode-selector { border:0; box-shadow:none; background:#202020; }
+ .mode-tab.active { color:#ffdc35; background:#353535; }
+ .zoom-control { bottom:126px; }
+ .zoom-presets { background:transparent; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+ .zoom-btn { background:transparent; border:0; }
+ .zoom-btn.active { color:#ffdc35; background:#0005; text-shadow:0 1px 3px #000; }
+}
