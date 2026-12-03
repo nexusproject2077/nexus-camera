@@ -260,8 +260,8 @@
                     </div>
 
                     <!-- Manual Controls -->
-                    <div class="section">
-                        <h4>Contrôles Manuels</h4>
+                    <details class="section manual-disclosure">
+                        <summary>Contrôles manuels</summary>
                         <div class="control-group">
                             <label>
                                 <span>Luminosité</span>
@@ -288,7 +288,7 @@
                                 <input type="range" id="vignetteSlider" min="0" max="100" value="0">
                             </label>
                         </div>
-                    </div>
+                    </details>
                 </div>
             </div>
         </main>
@@ -333,7 +333,7 @@
                         <button class="mode-tab" data-mode="pro">PRO</button>
                         <button class="mode-tab" data-mode="single-take">SINGLE TAKE</button>
                     </div>
-                    <button class="capture-btn" id="captureBtn">
+                    <button class="capture-btn" id="captureBtn" aria-label="Capturer">
                         <div class="capture-ring"></div>
                         <div class="capture-inner"></div>
                     </button>
