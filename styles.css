@@ -1734,3 +1734,52 @@ button, input, select { font-family: inherit; }
 .play-icon .nexus-icon { width: 1.5em; height: 1.5em; }
 .icon-btn svg { stroke-linecap: round; stroke-linejoin: round; }
 button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+/* Adaptive layout — Apple HIG: safe areas, hierarchy and available space */
+:root { --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --layout-gap: 8px; }
+#app { display: grid; position: relative; grid-template: auto minmax(0,1fr) auto / minmax(0,1fr); }
+.app-header { position: relative; inset: auto; min-height: 0; padding: calc(var(--safe-t) + 6px) max(12px,var(--safe-r)) 6px max(12px,var(--safe-l)); gap: 8px; background: #000; }
+.logo { flex-shrink: 0; }
+.header-controls { gap: 4px; min-width: 0; }
+.app-header .icon-btn, .utility-controls .icon-btn, .icon-btn.small { width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex-shrink: 0; }
+#settingsBtn { display: flex; }
+.camera-view { position: relative; inset: auto; min-width: 0; min-height: 0; padding: 0 max(4px,var(--safe-r)) 0 max(4px,var(--safe-l)); container-type: size; }
+.video-container { width: min(100cqw, 56.25cqh); height: min(100cqh, 177.7778cqw); max-width: 100%; max-height: 100%; aspect-ratio: 9/16; border-radius: 16px; }
+.bottom-controls { position: relative; inset: auto; padding: 6px max(12px,var(--safe-r)) calc(var(--safe-b) + 6px) max(12px,var(--safe-l)); background: #000; }
+.control-row { width: min(100%, 440px); grid-template-columns: minmax(0,1fr); gap: 6px; }
+.center-controls { grid-column: 1; grid-row: auto; min-width: 0; gap: 6px; }
+.mode-selector { width: 100%; max-width: 100%; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.mode-selector::-webkit-scrollbar { display: none; }
+.mode-tab { flex: 0 0 auto; min-height: 36px; scroll-snap-align: center; }
+.mode-tab[data-mode] { display: inline-flex; align-items: center; }
+.utility-controls { gap: 8px; }
+.capture-btn { width: 66px; height: 66px; min-width: 66px; min-height: 66px; }
+.zoom-control { bottom: 8px; max-width: 100%; }
+.zoom-presets { gap: 2px; }
+.zoom-btn { min-width: 40px; min-height: 40px; padding: 4px 8px; }
+.exposure-control { right: 8px; }
+.side-panel { position: fixed; inset: var(--safe-t) var(--safe-r) var(--safe-b) auto; height: auto; width: min(100%, 380px); max-width: calc(100% - var(--safe-l) - var(--safe-r)); z-index: 200; visibility: hidden; overscroll-behavior: contain; }
+.side-panel.open { visibility: visible; }
+.panel-content { padding: 16px; }
+.section { margin-bottom: 24px; }
+.filter-grid, .styles-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%, 110px),1fr)); gap: 8px; }
+.section-title-row { flex-wrap: wrap; }
+.manual-disclosure > summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-weight: 600; }
+.manual-disclosure > .control-group { padding-top: 12px; }
+.modal { padding: max(8px,var(--safe-t)) max(8px,var(--safe-r)) max(8px,var(--safe-b)) max(8px,var(--safe-l)); }
+.modal-content { max-height: 100%; max-width: 100%; min-height: 0; }
+.modal-header { flex-shrink: 0; }
+.gallery-grid, .settings-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; max-height: none; }
+.settings-content { max-width: 100%; }
+.viewer-close { right: max(12px,var(--safe-r)); }
+.viewer-download { left: max(12px,var(--safe-l)); }
+.toast { bottom: calc(var(--safe-b) + 12px); }
+@media (max-width: 380px) { .logo span { display: none; } .header-controls { gap: 2px; } }
+@media (min-width: 560px) and (max-height: 600px) {
+ #app { grid-template: auto minmax(0,1fr) / minmax(0,1fr) minmax(180px, 30%); }
+ .app-header { grid-column: 1 / -1; }
+ .camera-view { grid-column: 1; grid-row: 2; padding-bottom: var(--safe-b); }
+ .bottom-controls { grid-column: 2; grid-row: 2; display: grid; align-content: center; overflow-y: auto; min-height: 0; }
+ .utility-controls { flex-wrap: wrap; gap: 4px; }
+ .capture-btn { width: 60px; height: 60px; min-width: 60px; min-height: 60px; }
+}
