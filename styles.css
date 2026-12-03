@@ -1719,3 +1719,18 @@ body { background: #000; height: var(--app-height, 100dvh); }
     .zoom-btn { min-width: 46px; }
     .side-panel { z-index: 100; }
 }
+
+/* Nexus typography and vector icon system */
+body { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.4; }
+button, input, select { font-family: inherit; }
+.panel-header h3, .modal-header h2 { font-size: 1.375rem; font-weight: 600; line-height: 1.25; }
+.section h4 { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+.mode-btn, .pro-btn, .selfie-control, .control-group label { font-size: .9375rem; line-height: 1.35; }
+.text-btn, .filter-btn, .style-btn { font-size: .8125rem; }
+.nexus-icon { display: inline-block; width: 1.35em; height: 1.35em; flex: 0 0 auto; vertical-align: middle; }
+.mode-btn > span { display: inline-flex; align-items: center; justify-content: center; }
+.mode-btn .nexus-icon, .exposure-icon .nexus-icon { width: 24px; height: 24px; }
+.pro-btn .nexus-icon { margin-inline-end: .3em; }
+.play-icon .nexus-icon { width: 1.5em; height: 1.5em; }
+.icon-btn svg { stroke-linecap: round; stroke-linejoin: round; }
+button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
