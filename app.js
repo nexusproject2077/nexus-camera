@@ -207,13 +207,13 @@ class NexusCamera {
         document.querySelectorAll('.mode-tab').forEach(tab => {
             tab.addEventListener('click', (e) => {
                 document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
-                e.target.classList.add('active');
+                e.currentTarget.classList.add('active');
                 // Keep the selected mode reachable on narrow iPhone screens.
-                e.target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-                this.currentMode = e.target.dataset.mode;
+                e.currentTarget.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest', inline: 'center' });
+                this.currentMode = e.currentTarget.dataset.mode;
 
                 // Show/hide Pro controls based on mode
-                const mode = e.target.dataset.mode;
+                const mode = e.currentTarget.dataset.mode;
                 if (mode === 'pro') {
                     document.getElementById('proControls')?.classList.remove('hidden');
                 } else {
@@ -380,113 +380,93 @@ class NexusCamera {
         document.getElementById('saveProPreset')?.addEventListener('click', () => this.saveProPreset());
         document.getElementById('loadProPreset')?.addEventListener('click', () => this.loadProPreset());
 
-        // Video container click for focus
-        document.querySelector('.video-container').addEventListener('click', (e) => {
-            this.focusAt(e.clientX, e.clientY);
-
-            // Show exposure control on tap (iOS style)
-            if (this.currentMode === 'photo' || this.currentMode === 'portrait') {
-                document.getElementById('exposureControl').classList.remove('hidden');
-                setTimeout(() => {
-                    document.getElementById('exposureControl').classList.add('hidden');
-                }, 5000);
-            }
-        });
-
     }
 
     setupTouchSupport() {
-        // Touch support for mobile devices
-        let touchStartX = 0;
-        let touchStartY = 0;
-        let touchEndX = 0;
-        let touchEndY = 0;
-
-        const sidePanel = document.getElementById('sidePanel');
-        const galleryModal = document.getElementById('galleryModal');
-        const settingsModal = document.getElementById('settingsModal');
-
-        // Swipe to close side panel
-        sidePanel.addEventListener('touchstart', (e) => {
-            touchStartX = e.changedTouches[0].screenX;
-            touchStartY = e.changedTouches[0].screenY;
-        }, false);
-
-        sidePanel.addEventListener('touchend', (e) => {
-            touchEndX = e.changedTouches[0].screenX;
-            touchEndY = e.changedTouches[0].screenY;
-            this.handleSwipeGesture();
-        }, false);
-
-        // Double tap to toggle side panel on video
-        let lastTap = 0;
-        document.querySelector('.video-container').addEventListener('touchend', (e) => {
-            const currentTime = new Date().getTime();
-            const tapLength = currentTime - lastTap;
-
-            if (tapLength < 300 && tapLength > 0) {
-                // Double tap detected
-                this.toggleSidePanel();
-                e.preventDefault();
-            }
-            lastTap = currentTime;
+        const view = document.querySelector('.video-container');
+        const points = new Map();
+        let start = null, pinch = null, lastTap = null, frame = 0, pendingZoom = 1, exposureTimer;
+        const interactive = e => e.target.closest('button,input,select,label,a,[role="button"],.zoom-control,.exposure-control');
+        const distance = () => { const [a,b] = [...points.values()]; return Math.hypot(a.x-b.x,a.y-b.y); };
+        const revealExposure = () => {
+            if (!['photo','portrait'].includes(this.currentMode)) return;
+            const control = document.getElementById('exposureControl');
+            control.classList.remove('hidden');
+            clearTimeout(exposureTimer);
+            exposureTimer = setTimeout(() => control.classList.add('hidden'),5000);
+        };
+        view.addEventListener('pointerdown', e => {
+            if (interactive(e) || e.button !== 0) return;
+            points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+            view.setPointerCapture(e.pointerId);
+            if(points.size===1) start={x:e.clientX,y:e.clientY,t:performance.now()};
+            if(points.size===2) { pinch={distance:Math.max(1,distance()),zoom:this.zoom}; start=null; lastTap=null; }
+            if(points.size>2) start=null;
         });
-
-        // Pinch to zoom: native camera zoom when exposed, visual fallback otherwise.
-        let initialDistance = 0;
-        let initialZoom = 1;
-        const videoContainer = document.querySelector('.video-container');
-        videoContainer.addEventListener('touchstart', (e) => {
-            if (e.touches.length === 2) {
-                initialDistance = this.getTouchDistance(e.touches[0], e.touches[1]);
-                initialZoom = this.zoom;
+        view.addEventListener('pointermove', e => {
+            if(!points.has(e.pointerId)) return;
+            points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+            if(pinch && points.size===2) {
+                pendingZoom=pinch.zoom*distance()/pinch.distance;
+                if(!frame) frame=requestAnimationFrame(()=>{frame=0;this.setZoom(pendingZoom,false);});
             }
-        }, { passive: true });
-        videoContainer.addEventListener('touchmove', (e) => {
-            if (e.touches.length !== 2 || !initialDistance) return;
-            e.preventDefault();
-            const ratio = this.getTouchDistance(e.touches[0], e.touches[1]) / initialDistance;
-            this.setZoom(initialZoom * ratio, false);
-        }, { passive: false });
-
-        // Handle swipe gestures
-        const handleSwipeGesture = () => {
-            const deltaX = touchEndX - touchStartX;
-            const deltaY = touchEndY - touchStartY;
-            const minSwipeDistance = 100;
-
-            // Right swipe to close panel
-            if (deltaX > minSwipeDistance && Math.abs(deltaY) < 100) {
-                if (sidePanel.classList.contains('open')) {
-                    this.toggleSidePanel();
-                }
+        });
+        const finish = (e,cancel=false) => {
+            if(!points.has(e.pointerId)) return;
+            points.delete(e.pointerId);
+            if(pinch) { if(points.size===0) pinch=null; start=null; return; }
+            const origin=start; start=null;
+            if(cancel || !origin || points.size) return;
+            const dx=e.clientX-origin.x,dy=e.clientY-origin.y,elapsed=performance.now()-origin.t;
+            if(Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.5 && elapsed<900 && !this.isRecording) {
+                const tabs=[...document.querySelectorAll('.mode-tab')].filter(t=>t.getClientRects().length);
+                const index=tabs.findIndex(t=>t.classList.contains('active'));
+                tabs[index+(dx<0?1:-1)]?.click(); lastTap=null; return;
             }
-
-            // Down swipe to close modals
-            if (deltaY > minSwipeDistance && Math.abs(deltaX) < 100) {
-                if (!galleryModal.classList.contains('hidden')) {
-                    this.closeGallery();
-                }
-                if (!settingsModal.classList.contains('hidden')) {
-                    this.closeSettings();
-                }
+            if(Math.hypot(dx,dy)>12) {lastTap=null;return;}
+            if(elapsed>=550) {
+                lastTap=null;
+                const track=this.stream?.getVideoTracks?.()[0], caps=track?.getCapabilities?.()||{};
+                const settings=track?.getSettings?.()||{};
+                const locked=settings.focusMode==='manual' && settings.exposureMode==='manual';
+                const mode=locked?'continuous':'manual';
+                if(caps.focusMode?.includes(mode)&&caps.exposureMode?.includes(mode)) {
+                    track.applyConstraints({advanced:[{focusMode:mode,exposureMode:mode}]}).then(()=>{
+                        const actual=track.getSettings?.()||{};
+                        this.showToast(actual.focusMode===mode&&actual.exposureMode===mode?(locked?'AE/AF automatique':'AE/AF verrouillé'):'Verrouillage AE/AF indisponible');
+                    }).catch(()=>this.showToast('Verrouillage AE/AF indisponible'));
+                } else this.showToast('Verrouillage AE/AF indisponible');
+                return;
+            }
+            const now=performance.now();
+            if(lastTap && now-lastTap.t<300 && Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<30) {
+                this.setZoom(this.zoom>1.1?1:2,true);lastTap=null;
+            } else {
+                lastTap={t:now,x:e.clientX,y:e.clientY};
+                this.focusAt(e.clientX,e.clientY);revealExposure();
             }
         };
-
-        this.handleSwipeGesture = handleSwipeGesture;
-
-        // Prevent default touch behaviors on controls
-        const controls = document.querySelectorAll('.icon-btn, .filter-btn, .mode-btn, .capture-btn');
-        controls.forEach(control => {
-            control.addEventListener('touchstart', (e) => {
-                control.classList.add('touched');
+        view.addEventListener('pointerup',e=>finish(e));
+        view.addEventListener('pointercancel',e=>finish(e,true));
+        view.addEventListener('lostpointercapture',e=>finish(e,true));
+        const swipeClose=(element,axis,close)=>{
+            let origin=null;
+            element.addEventListener('pointerdown',e=>{
+                if(interactive(e)||!e.target.closest('.panel-header,.modal-header'))return;
+                origin={id:e.pointerId,x:e.clientX,y:e.clientY};
+                element.setPointerCapture(e.pointerId);
             });
-            control.addEventListener('touchend', (e) => {
-                setTimeout(() => control.classList.remove('touched'), 300);
+            element.addEventListener('pointerup',e=>{
+                if(origin?.id!==e.pointerId)return;
+                const dx=e.clientX-origin.x,dy=e.clientY-origin.y;origin=null;
+                if(axis==='x'?dx>70&&Math.abs(dy)<40:dy>70&&Math.abs(dx)<40)close();
             });
-        });
-
-        // Responsive camera resolution based on device
+            element.addEventListener('pointercancel',()=>origin=null);
+        };
+        const panel=document.getElementById('sidePanel');
+        swipeClose(panel,'x',()=>{if(panel.classList.contains('open'))this.toggleSidePanel();});
+        swipeClose(document.getElementById('galleryModal'),'y',()=>this.closeGallery());
+        swipeClose(document.getElementById('settingsModal'),'y',()=>this.closeSettings());
         this.adjustCameraForDevice();
     }
 
